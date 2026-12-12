@@ -1,0 +1,18 @@
+<p><strong>nome:</strong> {{ s.usuario.get_full_name|default:s.usuario.username }}</p>
+<p><strong>matrícula:</strong> {{ s.usuario.perfil.matricula|default:"---" }}</p>
+<p><strong>email:</strong> {{ s.usuario.email|default:"---" }}</p>
+<hr>
+<p><strong>partida:</strong> {{ s.local_partida }}</p>
+<p><strong>chegada:</strong> {{ s.local_chegada }}</p>
+<p><strong>dias:</strong> {{ s.dias_viagem }}</p>
+<p><strong>horário de saída:</strong> {{ s.horario_linha }}</p>
+
+{% if s.status == "pendente" %}
+<div class="d-flex justify-content-end gap-2 mt-4">
+    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">voltar</button>
+    <button type="button" class="btn btn-danger fw-bold btn-responder" data-acao="recusar"
+            data-url="{% url 'ajax_responder_solicitacao' s.pk %}">recusar</button>
+    <button type="button" class="btn btn-primary fw-bold btn-responder" data-acao="aceitar"
+            data-url="{% url 'ajax_responder_solicitacao' s.pk %}">aceitar</button>
+</div>
+{% endif %}

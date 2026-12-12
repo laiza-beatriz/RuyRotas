@@ -1,0 +1,60 @@
+{% load static %}
+{% if pendente %}
+    <div class="alert alert-warning">
+        Sua solicitação para {{ pendente.local_partida }} - {{ pendente.local_chegada }}
+        está aguardando aprovação do administrador.
+    </div>
+{% endif %}
+
+{% if linha %}
+    <h1 class="linha-titulo">SUA VIAGEM VAI INICIAR!</h1>
+{% else %}
+    <h1 class="linha-titulo">VOCÊ AINDA NÃO TEM LINHA</h1>
+{% endif %}
+
+<details class="linha-dropdown">
+    <summary>
+        <i class="fa-solid fa-location-dot linha-icone"></i>
+        <span>Local de partida</span>
+        <i class="fa-solid fa-caret-down linha-seta"></i>
+    </summary>
+    <div class="linha-dropdown-corpo">{{ linha.local_partida|default:"---" }}</div>
+</details>
+
+<details class="linha-dropdown">
+    <summary>
+        <i class="fa-solid fa-school linha-icone"></i>
+        <span>Local de chegada</span>
+        <i class="fa-solid fa-caret-down linha-seta"></i>
+    </summary>
+    <div class="linha-dropdown-corpo">{{ linha.local_chegada|default:"---" }}</div>
+</details>
+
+<details class="linha-dropdown">
+    <summary>
+        <i class="fa-solid fa-clock linha-icone"></i>
+        <span>Ver horário</span>
+        <i class="fa-solid fa-caret-down linha-seta"></i>
+    </summary>
+    <div class="linha-dropdown-corpo">
+        {% if linha %}
+            <div><strong>dias:</strong> {{ linha.dias_viagem }}</div>
+            <div><strong>saída:</strong> {{ linha.horario_linha }}</div>
+        {% else %}
+            ---
+        {% endif %}
+    </div>
+</details>
+
+<p class="linha-cadastro mt-3 mb-0">
+    Ainda não está cadastrado em uma linha?<br>
+    <a href="{% url 'cad_linhas' %}" class="btn-nova-linha" data-url="{% url 'ajax_criar_linha' %}">Cadastrar em linha</a>
+</p>
+
+{% if linha %}
+    <button type="button" class="btn btn-outline-danger btn-sm mt-3 btn-excluir"
+            data-url="{% url 'ajax_excluir_linha' linha.pk %}">Cancelar inscrição</button>
+{% elif pendente %}
+    <button type="button" class="btn btn-outline-danger btn-sm mt-3 btn-excluir"
+            data-url="{% url 'ajax_excluir_linha' pendente.pk %}">Cancelar solicitação</button>
+{% endif %}

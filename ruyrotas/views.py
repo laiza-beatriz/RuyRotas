@@ -3,27 +3,39 @@ from django.contrib import messages
 from django.contrib.auth import login, authenticate, logout
 from django.contrib.auth.decorators import login_required
 from .models import InscricaoLinha, Perfil, Usuario, Cadastro
-from .forms import PerfilForm
+from .forms import PerfilForm, InscricaoLinhaForm
 from django.core.paginator import Paginator
-
+from django.http import JsonResponse
+from django.contrib.messages import get_messages
 
 def index(request):
     if request.user.is_authenticated:
         return redirect('linhas')
     return render(request, 'ruyrotas/index.html')
 
+def _contexto_linhas(user):
+    inscricoes = InscricaoLinha.objects.filter(usuario=user)
+    return {
+        "linha": inscricoes.filter(status="aprovada").first(),
+        "pendente": inscricoes.filter(status="pendente").first(),
+    }
+
+
+def _pagina_solicitacoes(request):
+    lista = InscricaoLinha.objects.filter(status="pendente").select_related("usuario__perfil")
+    paginator = Paginator(lista, 5)
+    return paginator.get_page(request.GET.get("pagina"))
 
 @login_required
 def linhas(request):
-    inscricoes = InscricaoLinha.objects.filter(usuario=request.user)
+    return render(request, 'ruyrotas/linhas.html', _contexto_linhas(request.user))
 
-    linha_usuario = inscricoes.filter(status="aprovada").first()
-    pendente = inscricoes.filter(status="pendente").first()
 
-    return render(request, 'ruyrotas/linhas.html', {
-        'linha': linha_usuario,
-        'pendente': pendente,
-    })
+@login_required
+def solicitacoes(request):
+    if not request.user.is_staff:
+        return redirect("linhas")
+    return render(request, "ruyrotas/solicitacoes.html", {"pagina": _pagina_solicitacoes(request)})
 
 @login_required
 def cad_linhas(request):
@@ -60,11 +72,11 @@ def cadastro(request):
 
         if senha != confirmacao_senha:
             messages.error(request, 'As senhas não coincidem.')
-            return render(request, 'ruyrotas/cadastro.html')
+            return render(request, 'registration/cadastro.html')
 
         if Usuario.objects.filter(email=email).exists():
             messages.error(request, 'Este e-mail já está cadastrado.')
-            return render(request, 'ruyrotas/cadastro.html')
+            return render(request, 'registration/cadastro.html')
 
         usuario = Usuario.objects.create_user(
             username=email,
@@ -82,7 +94,7 @@ def cadastro(request):
         messages.success(request, 'Cadastro realizado com sucesso!')
         return redirect('linhas')
 
-    return render(request, 'ruyrotas/cadastro.html')
+    return render(request, 'registration/cadastro.html')
 
 
 def login_view(request):
@@ -100,7 +112,7 @@ def login_view(request):
             return redirect('linhas')
         else:
             messages.error(request, 'E-mail ou senha incorretos.')
-    return render(request, 'ruyrotas/login.html')
+    return render(request, 'registration/login.html')
 
 
 def logout_view(request):
@@ -129,17 +141,6 @@ def editar_perfil(request):
 
     return render(request, 'ruyrotas/editar_perfil.html', {'form': form, 'perfil': perfil})
 
-@login_required
-def solicitacoes(request):
-    if not request.user.is_staff:
-        return redirect("linhas")
-
-    lista = InscricaoLinha.objects.filter(status="pendente")
-    paginator = Paginator(lista, 5)
-    numero_da_pagina = request.GET.get("pagina")
-    pagina = paginator.get_page(numero_da_pagina)
-
-    return render(request, "ruyrotas/solicitacoes.html", {"pagina": pagina})
 
 @login_required
 def detalhe_solicitacao(request, pk):
@@ -159,3 +160,106 @@ def detalhe_solicitacao(request, pk):
         return redirect("solicitacoes")
 
     return render(request, "ruyrotas/detalhe_solicitacao.html", {"s": s})
+
+def ajax_mensagens(request):
+    messages_list = get_messages(request)
+    return render(request, "ruyrotas/partials/_messages.html", {"messages": messages_list})
+
+
+def ajax_dados_linha(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"mensagem": "Usuário não autenticado!"}, status=401)
+    return render(request, "ruyrotas/partials/_dados_linha.html", _contexto_linhas(request.user))
+
+
+def ajax_criar_linha(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"mensagem": "Usuário não autenticado!"}, status=401)
+
+    if request.method == "POST":
+        form = InscricaoLinhaForm(request.POST)
+        if form.is_valid():
+            inscricao = form.save(commit=False)
+            inscricao.usuario = request.user
+            inscricao.save()
+            messages.success(request, "Inscrição realizada com sucesso!")
+            return JsonResponse({"mensagem": "Inscrição realizada com sucesso!"}, status=201)
+        status = 400
+    else:
+        form = InscricaoLinhaForm()
+        status = 200
+    return render(request, "ruyrotas/partials/_cad_linha_form.html", {"form": form}, status=status)
+
+
+def ajax_excluir_linha(request, pk):
+    if not request.user.is_authenticated:
+        return JsonResponse({"mensagem": "Usuário não autenticado!"}, status=401)
+    if request.method != "POST":
+        return JsonResponse({"mensagem": "Método não permitido!"}, status=405)
+
+    try:
+        inscricao = InscricaoLinha.objects.get(pk=pk, usuario=request.user)
+    except InscricaoLinha.DoesNotExist:
+        return JsonResponse({"mensagem": "Inscrição não encontrada!"}, status=404)
+
+    inscricao.delete()
+    messages.success(request, "Inscrição cancelada.")
+    return JsonResponse({"mensagem": "Inscrição cancelada."})
+
+
+def ajax_solicitacoes(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"mensagem": "Usuário não autenticado!"}, status=401)
+    if not request.user.is_staff:
+        return JsonResponse({"mensagem": "Usuário não autorizado!"}, status=403)
+    return render(request, "ruyrotas/partials/_lista_solicitacoes.html",
+                  {"pagina": _pagina_solicitacoes(request)})
+
+
+def ajax_responder_solicitacao(request, pk):
+    if not request.user.is_authenticated:
+        return JsonResponse({"mensagem": "Usuário não autenticado!"}, status=401)
+    if not request.user.is_staff:
+        return JsonResponse({"mensagem": "Usuário não autorizado!"}, status=403)
+
+    try:
+        s = InscricaoLinha.objects.get(pk=pk)
+    except InscricaoLinha.DoesNotExist:
+        return JsonResponse({"mensagem": "Solicitação não encontrada!"}, status=404)
+
+    if request.method == "POST":
+        if request.POST.get("acao") == "aceitar":
+            s.status = "aprovada"
+            messages.success(request, "Solicitação aceita.")
+        else:
+            s.status = "recusada"
+            messages.warning(request, "Solicitação recusada.")
+        s.save()
+        return JsonResponse({"mensagem": "Solicitação respondida."})
+
+    return render(request, "ruyrotas/partials/_detalhe_solicitacao.html", {"s": s})
+
+def ajax_dados_perfil(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"mensagem": "Usuário não autenticado!"}, status=401)
+    perfil, _ = Perfil.objects.get_or_create(user=request.user)
+    return render(request, "ruyrotas/partials/_dados_perfil.html", {"perfil": perfil})
+
+def ajax_editar_perfil(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"mensagem": "Usuário não autenticado!"}, status=401)
+
+    perfil, _ = Perfil.objects.get_or_create(user=request.user)
+
+    if request.method == "POST":
+        form = PerfilForm(request.POST, request.FILES, instance=perfil, user=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Perfil atualizado com sucesso!")
+            return JsonResponse({"mensagem": "Perfil atualizado com sucesso!"})
+        status = 400
+    else:
+        form = PerfilForm(instance=perfil, user=request.user)
+        status = 200
+    return render(request, "ruyrotas/partials/_editar_perfil_form.html",
+                  {"form": form, "perfil": perfil}, status=status)

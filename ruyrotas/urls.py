@@ -12,4 +12,12 @@ urlpatterns = [
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
     path("perfil/editar/", views.editar_perfil, name="editar_perfil"),
+    path("ajax/mensagens/", views.ajax_mensagens, name="ajax_mensagens"),
+    path("ajax/linhas/dados/", views.ajax_dados_linha, name="ajax_dados_linha"),
+    path("ajax/linhas/criar/", views.ajax_criar_linha, name="ajax_criar_linha"),
+    path("ajax/linhas/<int:pk>/excluir/", views.ajax_excluir_linha, name="ajax_excluir_linha"),
+    path("ajax/solicitacoes/", views.ajax_solicitacoes, name="ajax_solicitacoes"),
+    path("ajax/solicitacoes/<int:pk>/", views.ajax_responder_solicitacao, name="ajax_responder_solicitacao"),
+    path("ajax/perfil/dados/", views.ajax_dados_perfil, name="ajax_dados_perfil"),
+    path("ajax/perfil/editar/", views.ajax_editar_perfil, name="ajax_editar_perfil"),
 ]

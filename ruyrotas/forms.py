@@ -1,8 +1,6 @@
-# usuarios/forms.py
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
-from .models import Usuario
-from .models import Perfil
+from .models import Usuario, Perfil, InscricaoLinha
 
 class CadastroForm(UserCreationForm):
     first_name = forms.CharField(
@@ -69,3 +67,18 @@ class PerfilForm(forms.ModelForm):
             self.user.save()
             perfil.save()
         return perfil
+
+def _opcoes(*valores):
+    return [(v, v) for v in valores]
+
+
+class InscricaoLinhaForm(forms.ModelForm):
+    local_partida = forms.ChoiceField(choices=_opcoes(
+        "Ponto A - Praça Pública", "Ponto B - Conjunto São José", "Ponto C - Malhada Grande"))
+    local_chegada = forms.ChoiceField(choices=_opcoes("IFRN-SPP", "UFRN", "UNP", "UNINASSAU"))
+    dias_viagem = forms.ChoiceField(choices=_opcoes("Segunda à Sexta", "Sábado", "Domingo"))
+    horario_linha = forms.ChoiceField(choices=_opcoes("07:00", "12:00", "16:00", "18:00"))
+
+    class Meta:
+        model = InscricaoLinha
+        fields = ["local_partida", "local_chegada", "dias_viagem", "horario_linha"]

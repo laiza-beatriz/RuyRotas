@@ -1,0 +1,55 @@
+<form method="post" action="{% url 'ajax_criar_linha' %}" id="linhaForm" class="w-100">
+    {% csrf_token %}
+
+    <div class="custom-select-group mb-3">
+        <i class="fa-solid fa-location-dot field-icon"></i>
+        <select class="form-select border-0" name="local_partida" id="local_partida" required>
+            <option value="" disabled hidden {% if not form.local_partida.value %}selected{% endif %}>Local de partida</option>
+            {% for valor, rotulo in form.local_partida.field.choices %}
+                <option value="{{ valor }}" {% if form.local_partida.value == valor %}selected{% endif %}>{{ rotulo }}</option>
+            {% endfor %}
+        </select>
+        <i class="fa-solid fa-caret-down arrow-icon"></i>
+    </div>
+    {% if form.local_partida.errors %}<div class="text-danger small mb-2">{{ form.local_partida.errors.0 }}</div>{% endif %}
+
+    <div class="custom-select-group mb-3">
+        <i class="fa-solid fa-school field-icon"></i>
+        <select class="form-select border-0" name="local_chegada" id="local_chegada" required>
+            <option value="" disabled hidden {% if not form.local_chegada.value %}selected{% endif %}>Local de chegada</option>
+            {% for valor, rotulo in form.local_chegada.field.choices %}
+                <option value="{{ valor }}" {% if form.local_chegada.value == valor %}selected{% endif %}>{{ rotulo }}</option>
+            {% endfor %}
+        </select>
+        <i class="fa-solid fa-caret-down arrow-icon"></i>
+    </div>
+    {% if form.local_chegada.errors %}<div class="text-danger small mb-2">{{ form.local_chegada.errors.0 }}</div>{% endif %}
+
+    <div class="custom-select-group mb-3">
+        <i class="fa-solid fa-calendar-days field-icon"></i>
+        <select class="form-select border-0" name="dias_viagem" id="dias_viagem" required>
+            <option value="" disabled hidden {% if not form.dias_viagem.value %}selected{% endif %}>Dias da viagem</option>
+            {% for valor, rotulo in form.dias_viagem.field.choices %}
+                <option value="{{ valor }}" {% if form.dias_viagem.value == valor %}selected{% endif %}>{{ rotulo }}</option>
+            {% endfor %}
+        </select>
+        <i class="fa-solid fa-caret-down arrow-icon"></i>
+    </div>
+    {% if form.dias_viagem.errors %}<div class="text-danger small mb-2">{{ form.dias_viagem.errors.0 }}</div>{% endif %}
+
+    <div class="custom-select-group mb-3">
+        <i class="fa-solid fa-clock field-icon"></i>
+        <select class="form-select border-0" name="horario_linha" id="horario_linha" required>
+            <option value="" disabled hidden {% if not form.horario_linha.value %}selected{% endif %}>Horário de saída</option>
+            {% for valor, rotulo in form.horario_linha.field.choices %}
+                <option value="{{ valor }}" {% if form.horario_linha.value == valor %}selected{% endif %}>{{ rotulo }}</option>
+            {% endfor %}
+        </select>
+        <i class="fa-solid fa-caret-down arrow-icon"></i>
+    </div>
+    {% if form.horario_linha.errors %}<div class="text-danger small mb-2">{{ form.horario_linha.errors.0 }}</div>{% endif %}
+
+    <div class="text-center mt-3">
+        <button type="submit" class="btn btn-cadastrar">Cadastrar</button>
+    </div>
+</form>
