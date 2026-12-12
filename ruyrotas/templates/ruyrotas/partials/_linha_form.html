@@ -1,0 +1,23 @@
+<form method="post" id="linhaAdminForm" novalidate
+      action="{% if opcao %}{% url 'ajax_linha_form_editar' opcao.pk %}{% else %}{% url 'ajax_linha_form' %}{% endif %}">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    {% for campo in form %}
+    <div class="mb-3">
+        <label for="{{ campo.id_for_label }}" class="form-label fw-bold">{{ campo.label }}</label>
+        {{ campo }}
+        {% for erro in campo.errors %}
+            <div class="text-danger small">{{ erro }}</div>
+        {% endfor %}
+    </div>
+    {% endfor %}
+
+    <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">cancelar</button>
+        <button type="submit" class="btn btn-primary fw-bold">salvar</button>
+    </div>
+</form>

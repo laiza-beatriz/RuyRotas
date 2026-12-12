@@ -1,0 +1,19 @@
+{% extends 'ruyrotas/base.html' %}
+
+{% block title %}Gerenciar opções - RuyRotas{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="fw-bold m-0">OPÇÕES DAS LINHAS</h1>
+        <button type="button" class="btn btn-primary fw-bold btn-nova-linha-admin"
+                data-url="{% url 'ajax_linha_form' %}">
+            <i class="fa-solid fa-plus me-1"></i> nova opção
+        </button>
+    </div>
+
+    <div id="divListaLinhas" data-url="{% url 'ajax_lista_linhas' %}">
+        {% include 'ruyrotas/partials/_lista_linhas_admin.html' %}
+    </div>
+</div>
+{% endblock %}

@@ -20,4 +20,9 @@ urlpatterns = [
     path("ajax/solicitacoes/<int:pk>/", views.ajax_responder_solicitacao, name="ajax_responder_solicitacao"),
     path("ajax/perfil/dados/", views.ajax_dados_perfil, name="ajax_dados_perfil"),
     path("ajax/perfil/editar/", views.ajax_editar_perfil, name="ajax_editar_perfil"),
+    path("gerenciar-linhas/", views.gerenciar_linhas, name="gerenciar_linhas"),
+    path("ajax/gerenciar/linhas/", views.ajax_lista_linhas, name="ajax_lista_linhas"),
+    path("ajax/gerenciar/linhas/form/", views.ajax_linha_form, name="ajax_linha_form"),
+    path("ajax/gerenciar/linhas/<int:pk>/form/", views.ajax_linha_form, name="ajax_linha_form_editar"),
+    path("ajax/gerenciar/linhas/<int:pk>/excluir/", views.ajax_linha_excluir, name="ajax_linha_excluir"),
 ]

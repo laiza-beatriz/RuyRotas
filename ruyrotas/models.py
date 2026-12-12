@@ -33,6 +33,25 @@ class Perfil(models.Model):
 
     def __str__(self):
         return f"Perfil de {self.user.get_full_name() or self.user.username}"
+    
+class Opcao(models.Model):
+    TIPOS = [
+        ("partida", "Local de partida"),
+        ("chegada", "Local de chegada"),
+        ("dia", "Dias da viagem"),
+        ("horario", "Horário de saída"),
+    ]
+
+    tipo = models.CharField(max_length=10, choices=TIPOS)
+    valor = models.CharField(max_length=100)
+
+    class Meta:
+        ordering = ["tipo", "valor"]
+        unique_together = ("tipo", "valor")
+        verbose_name_plural = "Opções"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()}: {self.valor}"
 
 class InscricaoLinha(models.Model):
     STATUS = [

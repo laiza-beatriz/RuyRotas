@@ -1,6 +1,9 @@
+import datetime
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
-from .models import Usuario, Perfil, InscricaoLinha
+from .models import Usuario, Perfil, InscricaoLinha, Opcao
+from django.core.exceptions import NON_FIELD_ERRORS
+DIAS_SEMANA = ["Segunda à Sexta", "Sábado", "Domingo"]
 
 class CadastroForm(UserCreationForm):
     first_name = forms.CharField(
@@ -71,14 +74,75 @@ class PerfilForm(forms.ModelForm):
 def _opcoes(*valores):
     return [(v, v) for v in valores]
 
-
 class InscricaoLinhaForm(forms.ModelForm):
-    local_partida = forms.ChoiceField(choices=_opcoes(
-        "Ponto A - Praça Pública", "Ponto B - Conjunto São José", "Ponto C - Malhada Grande"))
-    local_chegada = forms.ChoiceField(choices=_opcoes("IFRN-SPP", "UFRN", "UNP", "UNINASSAU"))
-    dias_viagem = forms.ChoiceField(choices=_opcoes("Segunda à Sexta", "Sábado", "Domingo"))
-    horario_linha = forms.ChoiceField(choices=_opcoes("07:00", "12:00", "16:00", "18:00"))
-
     class Meta:
         model = InscricaoLinha
         fields = ["local_partida", "local_chegada", "dias_viagem", "horario_linha"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        tipos = {
+            "local_partida": "partida",
+            "local_chegada": "chegada",
+            "dias_viagem": "dia",
+            "horario_linha": "horario",
+        }
+        for campo, tipo in tipos.items():
+            valores = Opcao.objects.filter(tipo=tipo).values_list("valor", flat=True)
+            self.fields[campo] = forms.ChoiceField(choices=[(v, v) for v in valores])
+
+
+class OpcaoForm(forms.ModelForm):
+    class Meta:
+        model = Opcao
+        fields = ["tipo", "valor"]
+        labels = {"tipo": "Tipo", "valor": "Valor"}
+        widgets = {
+            "tipo": forms.Select(attrs={"class": "form-select"}),
+            "valor": forms.TextInput(attrs={"class": "form-control"}),
+        }
+        error_messages = {
+            NON_FIELD_ERRORS: {
+                "unique_together": "Esta opção já está cadastrada.",
+            }
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if self.is_bound:
+            tipo = self.data.get("tipo")
+        elif self.instance.pk:
+            tipo = self.instance.tipo
+        else:
+            tipo = None
+
+        if tipo == "dia":
+            self.fields["valor"].widget = forms.Select(
+                choices=[("", "Selecione o dia")] + [(d, d) for d in DIAS_SEMANA],
+                attrs={"class": "form-select"},
+            )
+        else:
+            self.fields["valor"].widget.input_type = "time" if tipo == "horario" else "text"
+            exemplos = {
+                "partida": "Ex.: Ponto A - Praça Pública",
+                "chegada": "Ex.: IFRN-SPP",
+            }
+            self.fields["valor"].widget.attrs["placeholder"] = exemplos.get(tipo, exemplos["partida"]) if tipo in (None, "partida", "chegada") else ""
+
+    def clean(self):
+        dados = super().clean()
+        tipo = dados.get("tipo")
+        valor = (dados.get("valor") or "").strip()
+
+        if tipo == "horario" and valor:
+            try:
+                dados["valor"] = datetime.strptime(valor, "%H:%M").strftime("%H:%M")
+            except ValueError:
+                self.add_error("valor", "Escolha um horário válido.")
+        elif tipo == "dia" and valor:
+            if valor not in DIAS_SEMANA:
+                self.add_error("valor", "Escolha um dos dias da lista.")
+        elif valor:
+            dados["valor"] = valor
+        return dados

@@ -1,0 +1,28 @@
+<div class="row g-4">
+    {% for rotulo, opcoes in grupos %}
+    <div class="col-12 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header fw-bold">{{ rotulo }}</div>
+            <ul class="list-group list-group-flush">
+                {% for o in opcoes %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>{{ o.valor }}</span>
+                    <span>
+                        <button type="button" class="btn btn-sm btn-primary btn-editar-linha"
+                                data-url="{% url 'ajax_linha_form_editar' o.pk %}">
+                            <i class="fa-solid fa-pencil"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-excluir-linha"
+                                data-url="{% url 'ajax_linha_excluir' o.pk %}">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted">Nenhuma opção cadastrada.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endfor %}
+</div>

@@ -2,8 +2,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth import login, authenticate, logout
 from django.contrib.auth.decorators import login_required
-from .models import InscricaoLinha, Perfil, Usuario, Cadastro
-from .forms import PerfilForm, InscricaoLinhaForm
+from .models import InscricaoLinha, Perfil, Usuario, Cadastro, Opcao
+from .forms import PerfilForm, InscricaoLinhaForm, OpcaoForm
 from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.contrib.messages import get_messages
@@ -190,7 +190,6 @@ def ajax_criar_linha(request):
         status = 200
     return render(request, "ruyrotas/partials/_cad_linha_form.html", {"form": form}, status=status)
 
-
 def ajax_excluir_linha(request, pk):
     if not request.user.is_authenticated:
         return JsonResponse({"mensagem": "Usuário não autenticado!"}, status=401)
@@ -263,3 +262,70 @@ def ajax_editar_perfil(request):
         status = 200
     return render(request, "ruyrotas/partials/_editar_perfil_form.html",
                   {"form": form, "perfil": perfil}, status=status)
+
+def _checar_staff(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"mensagem": "Usuário não autenticado!"}, status=401)
+    if not request.user.is_staff:
+        return JsonResponse({"mensagem": "Usuário não autorizado!"}, status=403)
+    return None
+def _grupos_opcoes():
+    return [(rotulo, Opcao.objects.filter(tipo=tipo)) for tipo, rotulo in Opcao.TIPOS]
+
+
+@login_required
+def gerenciar_linhas(request):
+    if not request.user.is_staff:
+        return redirect("linhas")
+    return render(request, "ruyrotas/gerenciar_linhas.html", {"grupos": _grupos_opcoes()})
+
+
+def ajax_lista_linhas(request):
+    erro = _checar_staff(request)
+    if erro:
+        return erro
+    return render(request, "ruyrotas/partials/_lista_linhas_admin.html", {"grupos": _grupos_opcoes()})
+
+
+def ajax_linha_form(request, pk=None):
+    erro = _checar_staff(request)
+    if erro:
+        return erro
+
+    opcao = None
+    if pk:
+        try:
+            opcao = Opcao.objects.get(pk=pk)
+        except Opcao.DoesNotExist:
+            return JsonResponse({"mensagem": "Opção não encontrada!"}, status=404)
+
+    if request.method == "POST":
+        form = OpcaoForm(request.POST, instance=opcao)
+        if form.is_valid():
+            form.save()
+            msg = "Opção atualizada com sucesso!" if opcao else "Opção cadastrada com sucesso!"
+            messages.success(request, msg)
+            return JsonResponse({"mensagem": msg}, status=200 if opcao else 201)
+        status = 400
+    else:
+        form = OpcaoForm(instance=opcao)
+        status = 200
+    return render(request, "ruyrotas/partials/_linha_form.html",
+                  {"form": form, "opcao": opcao}, status=status)
+
+
+def ajax_linha_excluir(request, pk):
+    erro = _checar_staff(request)
+    if erro:
+        return erro
+    if request.method != "POST":
+        return JsonResponse({"mensagem": "Método não permitido!"}, status=405)
+
+    try:
+        opcao = Opcao.objects.get(pk=pk)
+    except Opcao.DoesNotExist:
+        return JsonResponse({"mensagem": "Opção não encontrada!"}, status=404)
+
+    opcao.delete()
+    messages.success(request, "Opção excluída.")
+    return JsonResponse({"mensagem": "Opção excluída."})
