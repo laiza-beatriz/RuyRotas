@@ -8,9 +8,19 @@ from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.contrib.messages import get_messages
 
+def _pagina_inicial(user):
+    return "solicitacoes" if user.is_staff else "linhas"
+
+def _contexto_perfil(user):
+    perfil, _ = Perfil.objects.get_or_create(user=user)
+    linha = InscricaoLinha.objects.filter(
+        usuario=user, status="aprovada"
+    ).order_by("-data_cadastro").first()
+    return {"perfil": perfil, "linha": linha}
+
 def index(request):
     if request.user.is_authenticated:
-        return redirect('linhas')
+        return redirect(_pagina_inicial(request.user))
     return render(request, 'ruyrotas/index.html')
 
 def _contexto_linhas(user):
@@ -28,6 +38,8 @@ def _pagina_solicitacoes(request):
 
 @login_required
 def linhas(request):
+    if request.user.is_staff:
+        return redirect("solicitacoes")
     novas = list(InscricaoLinha.objects.filter(
         usuario=request.user, status="aprovada", avisar_aprovacao=True
     ))
@@ -110,7 +122,7 @@ def cadastro(request):
 
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect('linhas')
+        return redirect(_pagina_inicial(request.user))
 
     if request.method == 'POST':
         email = request.POST.get('email')
@@ -120,7 +132,7 @@ def login_view(request):
         if usuario is not None:
             login(request, usuario)
             messages.success(request, 'Login realizado com sucesso!')
-            return redirect('linhas')
+            return redirect(_pagina_inicial(request.user))
         else:
             messages.error(request, 'E-mail ou senha incorretos.')
     return render(request, 'registration/login.html')
@@ -133,8 +145,7 @@ def logout_view(request):
 
 @login_required
 def perfil(request):
-    perfil, _ = Perfil.objects.get_or_create(user=request.user)
-    return render(request, 'ruyrotas/perfil.html', {'perfil': perfil})
+    return render(request, 'ruyrotas/perfil.html', _contexto_perfil(request.user))
 
 
 @login_required
@@ -253,8 +264,7 @@ def ajax_responder_solicitacao(request, pk):
 def ajax_dados_perfil(request):
     if not request.user.is_authenticated:
         return JsonResponse({"mensagem": "Usuário não autenticado!"}, status=401)
-    perfil, _ = Perfil.objects.get_or_create(user=request.user)
-    return render(request, "ruyrotas/partials/_dados_perfil.html", {"perfil": perfil})
+    return render(request, "ruyrotas/partials/_dados_perfil.html", _contexto_perfil(request.user))
 
 def ajax_editar_perfil(request):
     if not request.user.is_authenticated:
