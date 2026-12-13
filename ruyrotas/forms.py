@@ -1,8 +1,8 @@
-import datetime
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from .models import Usuario, Perfil, InscricaoLinha, Opcao
 from django.core.exceptions import NON_FIELD_ERRORS
+from datetime import datetime
 DIAS_SEMANA = ["Segunda à Sexta", "Sábado", "Domingo"]
 
 class CadastroForm(UserCreationForm):

@@ -66,6 +66,7 @@ class InscricaoLinha(models.Model):
     dias_viagem = models.CharField(max_length=50)
     horario_linha = models.CharField(max_length=10)
     status = models.CharField(max_length=10, choices=STATUS, default="pendente")
+    avisar_aprovacao = models.BooleanField(default=False)
     data_cadastro = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

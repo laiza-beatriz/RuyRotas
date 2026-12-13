@@ -28,6 +28,17 @@ def _pagina_solicitacoes(request):
 
 @login_required
 def linhas(request):
+    novas = list(InscricaoLinha.objects.filter(
+        usuario=request.user, status="aprovada", avisar_aprovacao=True
+    ))
+    for inscricao in novas:
+        messages.success(
+            request,
+            f"Sua inscrição na linha {inscricao.local_partida} - {inscricao.local_chegada} foi aprovada!"
+        )
+    if novas:
+        InscricaoLinha.objects.filter(pk__in=[i.pk for i in novas]).update(avisar_aprovacao=False)
+
     return render(request, 'ruyrotas/linhas.html', _contexto_linhas(request.user))
 
 
@@ -229,6 +240,7 @@ def ajax_responder_solicitacao(request, pk):
     if request.method == "POST":
         if request.POST.get("acao") == "aceitar":
             s.status = "aprovada"
+            s.avisar_aprovacao = True
             messages.success(request, "Solicitação aceita.")
         else:
             s.status = "recusada"
