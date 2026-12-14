@@ -8,3 +8,6 @@ O sistema visa preencher a falta de dados centralizados por meio do mapeamento d
 
 # Equipe:
 Laíza beatriz e Samuel Robert
+
+# Manuel do Usuário:
+https://laiza-beatriz.github.io/RuyRotas/
